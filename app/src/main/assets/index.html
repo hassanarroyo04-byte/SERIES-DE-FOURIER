@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Fourier Local</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">∑</div>
+    <div><h1>Fourier Local</h1><p>Cálculo privado · funciona sin conexión</p></div>
+    <span class="offline-pill">● LOCAL</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">SERIES DE FOURIER</p>
+      <h2>De una señal a sus armónicos</h2>
+      <p>Ingresa muestras o analiza una foto. Tus datos, fotos e historial se quedan en este dispositivo.</p>
+    </section>
+
+    <nav class="tabs" aria-label="Método de entrada">
+      <button class="tab active" data-panel="manualPanel" type="button">✎ Manual</button>
+      <button class="tab" data-panel="photoPanel" type="button">▧ Desde foto</button>
+      <button class="tab" data-panel="historyPanel" type="button">◷ Historial</button>
+    </nav>
+
+    <section id="manualPanel" class="panel">
+      <div class="card">
+        <div class="section-title"><span class="step-number">1</span><div><h3>Define un periodo de tu señal</h3><p>Divide la señal en tramos y especifica su valor inicial y final.</p></div></div>
+        <div class="field-row manual-setup">
+          <label>Periodo <i>T</i><span class="input-with-suffix"><input id="manualPeriod" type="number" min="0.000001" step="any" value="2" inputmode="decimal"><input id="periodUnit" class="unit-input" type="text" value="seg" maxlength="10" aria-label="Unidad del periodo"></span></label>
+          <label>Armónicos <i>N</i><span class="input-with-suffix"><input id="manualHarmonics" type="number" min="1" max="40" step="1" value="12" inputmode="numeric"><span>máx. 40</span></span></label>
+        </div>
+        <div class="segments-heading">
+          <div><h4>Tramos de un periodo</h4><p>Los intervalos deben cubrir desde 0 hasta T, sin huecos ni traslapes.</p></div>
+          <button id="addSegment" class="add-segment" type="button" aria-label="Agregar tramo">+</button>
+        </div>
+        <div class="segments-scroll">
+          <div class="segment-grid segment-header" aria-hidden="true"><span>Inicio</span><span>Fin</span><span>Valor inicial</span><span>Valor final</span><span>Tipo</span><span></span></div>
+          <div id="segmentRows" class="segment-rows"></div>
+        </div>
+        <p class="segment-help">En un tramo constante se mantiene el valor inicial. En uno lineal, la señal cambia gradualmente entre el valor inicial y el final.</p>
+        <p class="hint">Ejemplo: una onda cuadrada de periodo 2 puede tener un tramo 0–1 con valor 1 y otro 1–2 con valor −1.</p>
+        <div class="button-row manual-action"><button id="manualCalculate" class="button primary" type="button">Calcular serie de Fourier <span aria-hidden="true">→</span></button></div>
+      </div>
+    </section>
+
+    <section id="photoPanel" class="panel hidden">
+      <div class="card">
+        <div class="section-title"><span class="step-number">1</span><div><h3>Captura o selecciona una señal</h3><p>La foto se reduce a 640 px y se procesa aquí mismo.</p></div></div>
+        <label class="button primary file-button">Abrir cámara o galería<input id="photoInput" type="file" accept="image/*" capture="environment"></label>
+        <div id="photoWorkspace" class="hidden">
+          <div class="photo-frame"><canvas id="photoCanvas" aria-label="Toca la imagen para calibrar sus ejes"></canvas></div>
+          <p class="hint">Toca la imagen para colocar el punto de calibración seleccionado.</p>
+          <div class="calibration-grid">
+            <label>Punto a colocar
+              <select id="calibrationTarget">
+                <option value="xStart">Inicio del periodo (x₀)</option>
+                <option value="xEnd">Fin del periodo (x₁)</option>
+                <option value="yLow">Referencia vertical inferior</option>
+                <option value="yHigh">Referencia vertical superior</option>
+              </select>
+            </label>
+            <div class="field-row">
+              <label>Valor x₀<input id="xStartValue" type="number" step="any" value="0" inputmode="decimal"></label>
+              <label>Valor x₁<input id="xEndValue" type="number" step="any" value="1" inputmode="decimal"></label>
+            </div>
+            <div class="field-row">
+              <label>Valor y inferior<input id="yLowValue" type="number" step="any" value="0" inputmode="decimal"></label>
+              <label>Valor y superior<input id="yHighValue" type="number" step="any" value="1" inputmode="decimal"></label>
+            </div>
+            <label>Armónicos<input id="photoHarmonics" type="number" min="1" max="40" value="6" inputmode="numeric"></label>
+          </div>
+          <div id="calibrationStatus" class="calibration-status"></div>
+          <div class="button-row"><button id="photoCalculate" class="button primary" type="button">Trazar y calcular</button></div>
+          <p class="hint">Al calibrar los dos ejes, las muestras se expresan en las unidades que ingreses. Sin calibración se usan x = 0…1 e y = 0…1. Se analiza una curva en la zona central; cuadrículas, perspectiva o varias curvas pueden afectar el trazado.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="historyPanel" class="panel hidden">
+      <div class="card">
+        <div class="section-title"><span class="step-number">◷</span><div><h3>Cálculos recientes</h3><p>Se guardan en la base de datos local de este dispositivo.</p></div></div>
+        <div id="historyList" class="history-list"></div>
+        <button id="clearHistory" class="button danger quiet hidden" type="button">Borrar historial local</button>
+      </div>
+    </section>
+
+    <section id="resultSection" class="hidden" aria-live="polite">
+      <div id="resultContent"></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
